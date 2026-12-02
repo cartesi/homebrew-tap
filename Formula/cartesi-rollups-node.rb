@@ -1,35 +1,26 @@
 class CartesiRollupsNode < Formula
   desc "Reference implementation of the Cartesi Rollups Node"
   homepage "https://github.com/cartesi/rollups-node"
-  url "https://github.com/cartesi/rollups-node/archive/refs/tags/v2.0.0-alpha.14.tar.gz"
-  sha256 "988db7e508653697c0db72407027b1ec00a92a3bf94cb3f979c12f80ef074c14"
+  url "https://github.com/cartesi/rollups-node/archive/refs/tags/v2.0.0-beta.1.tar.gz"
+  sha256 "d3810dc8c5c8eab512f5172f7b283b332357517326f259743a794027766d4166"
   license "Apache-2.0"
-  revision 1
 
   livecheck do
     url :stable
-    regex(/^v?(\d+(?:\.\d+)+(?:-alpha\.\d+)?)$/i)
-  end
-
-  bottle do
-    root_url "https://ghcr.io/v2/cartesi/tap"
-    manifest_sha256 "9ad8b02e4d4ddb545104a90337c5b8c89752edcda37ca2ea5755a16056aa4b72"
-    sha256 cellar: :any, arm64_tahoe:   "bb2b915874a109add5f87e7a8412dfb190c9d936dd05b3b8f3535b3a9b2d5c76"
-    sha256 cellar: :any, arm64_sequoia: "cad6012525cdd4cb4e8dbd71711ee2aa22b08c2ac1d73b9b11c514f6bd83e914"
+    regex(/^v?(\d+(?:\.\d+)+(?:-(?:alpha|beta)\.\d+)?)$/i)
   end
 
   depends_on "go" => :build
-  # 2.0.0-alpha.14 targets the emulator 0.22 (its Dockerfile pins
-  # EMULATOR_VERSION 0.22.0 and it requires MARCHID 22); 0.23 changed the C
-  # API, the machine config archive and MARCHID, so build against the keg-only
-  # 0.22 formula.
-  depends_on "cartesi-machine-emulator@0.22"
+  # 2.0.0-beta.1 targets the emulator 0.23 (its Dockerfile pins
+  # EMULATOR_VERSION 0.23.0 and it requires MARCHID 23).
+  depends_on "cartesi-machine-emulator"
 
   def install
-    emulator = Formula["cartesi-machine-emulator@0.22"]
+    emulator = Formula["cartesi-machine-emulator"]
 
-    # The emulator is keg-only, so point cgo at its headers and libraries and
-    # bake an rpath so the node binaries find libcartesi at runtime.
+    # Point cgo at the emulator's opt prefix and bake an rpath there, as
+    # upstream's Makefile does with its PREFIX, so the binaries find
+    # libcartesi at runtime.
     ENV["CGO_CFLAGS"] = "-I#{emulator.opt_include}"
     ENV["CGO_LDFLAGS"] = "-L#{emulator.opt_lib}"
     ldflags = %W[
@@ -42,15 +33,17 @@ class CartesiRollupsNode < Formula
     # them into bin, then let env_script_all_files move everything currently in
     # bin to libexec/bin and leave wrappers in bin that prepend the emulator's
     # bin, so the server is found even when the Homebrew prefix is not on PATH.
-    machine_binaries = %w[node advancer validator]
+    machine_binaries = %w[node advancer machine-tool]
     machine_binaries.each do |name|
       system "go", "build", *std_go_args(ldflags:, output: bin/"cartesi-rollups-#{name}"),
              "./cmd/cartesi-rollups-#{name}"
     end
     bin.env_script_all_files(libexec/"bin", PATH: "#{emulator.opt_bin}:$PATH")
 
-    # The remaining services and tools are pure Go.
-    other_binaries = %w[cli evm-reader claimer jsonrpc-api prt machine-tool]
+    # The remaining services and tools are pure Go. Build them with cgo off,
+    # as upstream does, so a C dependency leaking into one fails the build.
+    ENV["CGO_ENABLED"] = "0"
+    other_binaries = %w[cli evm-reader validator claimer jsonrpc-api prt]
     other_binaries.each do |name|
       system "go", "build", *std_go_args(ldflags:, output: bin/"cartesi-rollups-#{name}"),
              "./cmd/cartesi-rollups-#{name}"
