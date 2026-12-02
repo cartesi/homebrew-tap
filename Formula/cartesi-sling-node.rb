@@ -10,6 +10,13 @@ class CartesiSlingNode < Formula
     regex(/^v?(\d+(?:\.\d+)+(?:-(?:alpha|beta)\.\d+)?)$/i)
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/cartesi/tap"
+    manifest_sha256 "061c5032cc056a5c524a9a0ca9da27e470add64b633bf1155351f2224331c505"
+    sha256 cellar: :any, arm64_tahoe:   "e3be138941287dcb106fcb5ecdcbaef61a02b8ff1edc7c85576678f4635a9e2d"
+    sha256 cellar: :any, arm64_sequoia: "5707e98a2384c5a6336b543add00d40d1a40512349b63c4bb2ebe28d6a52173f"
+  end
+
   # 3.0.0-beta.1 pins the emulator 0.23.0 (machine/script/cartesi-machine-source.sh)
   # and links libcartesi statically, so the emulator is only needed to build.
   depends_on "cartesi-machine-emulator" => :build
