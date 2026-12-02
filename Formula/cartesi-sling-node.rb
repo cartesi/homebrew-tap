@@ -1,26 +1,18 @@
 class CartesiSlingNode < Formula
   desc "Dave PRT validator node for Cartesi Rollups applications"
   homepage "https://github.com/cartesi/dave"
-  url "https://github.com/cartesi/dave/archive/refs/tags/v3.0.0-alpha.6.tar.gz"
-  sha256 "20eeecc8c64593f425a01cb895d038f79fa765ab082fa37d2f11fa38e7253b39"
+  url "https://github.com/cartesi/dave/archive/refs/tags/v3.0.0-beta.1.tar.gz"
+  sha256 "4eb67c46fa669e8edc229226664821051eded4df5cb1c1415979c15795e10285"
   license "Apache-2.0"
 
   livecheck do
     url :stable
-    regex(/^v?(\d+(?:\.\d+)+(?:-alpha\.\d+)?)$/i)
+    regex(/^v?(\d+(?:\.\d+)+(?:-(?:alpha|beta)\.\d+)?)$/i)
   end
 
-  bottle do
-    root_url "https://ghcr.io/v2/cartesi/tap"
-    manifest_sha256 "763e7ff3ed70916d58488da4f372706393290e8afa2134ab8520c986ffe512c6"
-    sha256 cellar: :any, arm64_tahoe:   "babf9d223e4a7665ea408abbe29a60f4d00dca243c677d33ef756e02b0883511"
-    sha256 cellar: :any, arm64_sequoia: "3019a460619ff3638667ee474e222c4c8450829be01541c7b15a7c11b3d1022c"
-  end
-
-  # 3.0.0-alpha.6 pins the emulator 0.22.0 (machine/script/cartesi-machine-source.sh)
-  # and links libcartesi statically, so the keg-only 0.22 formula is only
-  # needed to build.
-  depends_on "cartesi-machine-emulator@0.22" => :build
+  # 3.0.0-beta.1 pins the emulator 0.23.0 (machine/script/cartesi-machine-source.sh)
+  # and links libcartesi statically, so the emulator is only needed to build.
+  depends_on "cartesi-machine-emulator" => :build
   depends_on "cmake" => :build # aws-lc-sys
   depends_on "rust" => :build
   # The static libcartesi.a from the formula above references these.
@@ -35,8 +27,8 @@ class CartesiSlingNode < Formula
   # need the machine/step submodule (absent from the source tarball), the
   # soldeer dependencies and solc.
   resource "contract-artifacts" do
-    url "https://github.com/cartesi/dave/releases/download/v3.0.0-alpha.6/cartesi-rollups-prt-3.0.0-alpha.6-contract-artifacts.tar.gz"
-    sha256 "6938b679cddeef51becc5ca512fa9e2d0dfb0a55686985b2803e1ce7ba004ad4"
+    url "https://github.com/cartesi/dave/releases/download/v3.0.0-beta.1/cartesi-rollups-prt-3.0.0-beta.1-contract-artifacts.tar.gz"
+    sha256 "efcb9dacb5785455d0f17e3fb8be14406edec0c141b67b70ee8b4b3a5c49a10c"
   end
 
   # The forge release upstream pins (FOUNDRY_VERSION in the justfile). Binding
@@ -88,7 +80,7 @@ class CartesiSlingNode < Formula
 
     # Link the emulator's static library instead of building the machine/emulator
     # submodule, which is also absent from the source tarball.
-    emulator = Formula["cartesi-machine-emulator@0.22"]
+    emulator = Formula["cartesi-machine-emulator"]
     ENV["LIBCARTESI_PATH"] = emulator.opt_lib.to_s
     ENV["INCLUDECARTESI_PATH"] = (emulator.opt_include/"cartesi-machine").to_s
     # The node's startup line names this release.
@@ -101,7 +93,7 @@ class CartesiSlingNode < Formula
     # The node logs its release and the linked emulator before parsing its
     # arguments, then exits 2 on the missing required ones.
     output = shell_output("#{bin}/cartesi-sling-node 2>&1", 2)
-    assert_match "Hello from the sling node (v#{version}, Cartesi Machine 0.22.0", output
+    assert_match "Hello from the sling node (v#{version}, Cartesi Machine 0.23.0, MARCHID 23", output
     assert_match "PRT validator", shell_output("#{bin}/cartesi-sling-node --help")
   end
 end
