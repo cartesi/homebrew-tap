@@ -84,8 +84,8 @@ brew install cartesi
 cartesi --version
 ```
 
-`cartesi` runs the keg-only `cartesi-machine-emulator@0.22`, the emulator version it requires,
-even when a newer `cartesi-machine` is installed.
+`cartesi` runs `cartesi-machine-emulator` 0.23, the emulator version it requires, ahead of any
+other `cartesi-machine` on your `PATH`.
 
 Install the Rollups Node and its services:
 
