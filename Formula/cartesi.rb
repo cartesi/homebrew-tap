@@ -14,6 +14,12 @@ class Cartesi < Formula
     end
   end
 
+  bottle do
+    root_url "https://ghcr.io/v2/cartesi/tap"
+    manifest_sha256 "d04ee080b1e403c964955e744ddae6cf9b18754c2ad279f4bca048787716b5bd"
+    sha256 cellar: :any_skip_relocation, all: "46d487ccc8e41ba759c3fddc53a958bd702a16cd5f0e8c720ba6a3aa880c63df"
+  end
+
   # 2.0.0-beta.1 requires cartesi-machine ^0.23.0 and runs whichever
   # `cartesi-machine` is first on PATH, so depend on the 0.23 emulator and
   # put it first on PATH below.
